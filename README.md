@@ -124,6 +124,34 @@ incremental sync endpoint. A GitHub token still unlocks `github_policy`,
   the digest (and via the MCP `recent_news` tool). News is reading, never a
   target.
 
+### Researcher profile
+
+`researcher.toml` holds jurisdiction, timezone, languages, payment rails, fit
+tags and a penalty block. Reachability is a badge and a score penalty, never a
+filter, so another researcher with a different jurisdiction sees different
+badges from the same data.
+
+### Two dates, both stored
+
+`launch_date` comes from the upstream feed. `first_indexed_at` is when Taunet
+first saw the program. Freshness uses the launch date and says which one it used,
+so a backfilled old program never reads as fresh.
+
+### Policy archival
+
+`policy_archive` stores every version of a program's policy page with its
+machine readable `dateModified`, the HTTP body hash and the fetch time, then
+diffs the visible text. When an exclusion clause appears for the first time, the
+digest and the site raise a POLICY CLAUSE CHANGES line. That is the record that
+decides a payout dispute.
+
+### Class and payment reachability
+
+`reward_class` is PAID, VDP or UNKNOWN, where a missing figure is UNKNOWN and
+not VDP. `payment_reachability` is REACHABLE, RESTRICTED or UNKNOWN, derived
+from the payout currency, the platform and the profile. Ruble programs are
+RESTRICTED for a Kenya researcher and still fully listed.
+
 ## Testing
 
 ```

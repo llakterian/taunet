@@ -27,6 +27,7 @@ from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
 from ..core import get_state, set_state, transaction
+from ..core.classify import reward_class
 from ..core.events import normalise_title, record_event
 from ..core.registry import SourceDegraded, source
 from ._http import RetryingRateLimited
@@ -167,12 +168,15 @@ def source_run(cfg):
                 if event_type == "NEW_PROGRAM" and pid is None:
                     cur = conn.execute(
                         "INSERT INTO programs(name, platform, policy_url, scope_type, "
-                        "tags, source, verification, launch_date, added_at, program_model) "
-                        "VALUES(?,?,?,?,?,?,?,?,?,?)",
+                        "tags, source, verification, launch_date, added_at, "
+                        "first_indexed_at, program_model, reward_class) "
+                        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                         (canonical_name(item["title"])[:200], _platform(item), item["url"], "multi",
                          None, source_name, "unverified", item["published"],
-                         item["published"] or datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
-                         "vdp" if "vdp" in item["description"].lower() else "bounty"),
+                         datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
+                         datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
+                         "vdp" if "vdp" in item["description"].lower() else "bounty",
+                         reward_class(None, "unverified")),
                     )
                     pid = int(cur.lastrowid)
                     new_items += 1

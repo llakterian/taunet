@@ -1,6 +1,7 @@
 """SQLite persistence for Taunet (single file taunet.db)."""
 
 import json
+import re
 import sqlite3
 from contextlib import contextmanager
 from typing import Any, Iterator
@@ -21,6 +22,7 @@ CREATE TABLE IF NOT EXISTS programs (
     scope_shrinking INTEGER NOT NULL DEFAULT 0,
     digest_sent_at TEXT,
     added_at TEXT NOT NULL DEFAULT (datetime('now')),
+    first_indexed_at TEXT,
     source TEXT,
     kyc_required INTEGER,
     filing_fee INTEGER,
@@ -33,7 +35,40 @@ CREATE TABLE IF NOT EXISTS programs (
     response_time_hours INTEGER,
     report_count INTEGER,
     verification TEXT NOT NULL DEFAULT 'verified',
-    launch_date TEXT
+    launch_date TEXT,
+    reward_class TEXT NOT NULL DEFAULT 'UNKNOWN',
+    payment_reachability TEXT NOT NULL DEFAULT 'UNKNOWN',
+    payout_asset TEXT,
+    vesting TEXT,
+    response_sla TEXT,
+    dispute_process INTEGER,
+    terms_flag TEXT,
+    max_payout_original TEXT,
+    known_issues_url TEXT
+);
+CREATE TABLE IF NOT EXISTS policy_versions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    program_id INTEGER NOT NULL REFERENCES programs(id),
+    url TEXT NOT NULL,
+    body_hash TEXT NOT NULL,
+    body TEXT,
+    http_last_modified TEXT,
+    jsonld_modified TEXT,
+    fetched_at TEXT NOT NULL DEFAULT (datetime('now')),
+    changed_terms TEXT
+);
+CREATE INDEX IF NOT EXISTS ux_policy_versions
+    ON policy_versions(program_id, url, body_hash);
+CREATE TABLE IF NOT EXISTS researcher_profiles (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    scope TEXT NOT NULL DEFAULT 'default',
+    jurisdiction TEXT,
+    timezone TEXT,
+    languages TEXT,
+    payment_rails TEXT,
+    fit_tags TEXT,
+    reachable_platforms TEXT,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE TABLE IF NOT EXISTS feed_items (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -205,6 +240,86 @@ def _migrate(conn) -> None:
     # and age out of the digest window. Fresh databases use datetime('now')
     # from SCHEMA.
     _add_column(conn, "alerts", "created_at", "TEXT NOT NULL DEFAULT '1970-01-01'")
+    # Phase 2 columns: program class, reachability and payment terms.
+    _add_column(conn, "programs", "reward_class",
+                "TEXT NOT NULL DEFAULT 'UNKNOWN'")
+    _add_column(conn, "programs", "payment_reachability",
+                "TEXT NOT NULL DEFAULT 'UNKNOWN'")
+    for col in ("payout_asset", "vesting", "response_sla", "terms_flag",
+                "max_payout_original"):
+        _add_column(conn, "programs", col, "TEXT")
+    _add_column(conn, "programs", "dispute_process", "INTEGER")
+    _add_column(conn, "programs", "first_indexed_at", "TEXT")
+    _add_column(conn, "programs", "known_issues_url", "TEXT")
+    # Two timestamps, both stored. first_indexed_at is when Taunet first saw
+    # the program; for old rows the earliest feed sighting is the best record,
+    # and added_at is the fallback.
+    conn.execute(
+        "UPDATE programs SET first_indexed_at=(SELECT MIN(f.detected_at) FROM "
+        "feed_items f WHERE f.program_id=programs.id) "
+        "WHERE first_indexed_at IS NULL"
+    )
+    conn.execute(
+        "UPDATE programs SET first_indexed_at=added_at WHERE first_indexed_at IS NULL"
+    )
+    # Backfill repair: rows where we recorded the upstream date as our own
+    # first sight must say when we actually saw them. The earliest feed item
+    # above is the witness; where there is none, keep the row as it is.
+    conn.execute(
+        "UPDATE programs SET launch_date=first_indexed_at "
+        "WHERE launch_date IS NOT NULL AND launch_date=added_at "
+        "AND first_indexed_at IS NOT NULL AND first_indexed_at <> added_at"
+    )
+
+    # Repair rows written before Unicode was stored as real characters. A
+    # literal backslash-u sequence in a TEXT column means the old writer used
+    # ensure_ascii=True. Decoding it is idempotent and lossless for valid
+    # sequences; anything without a full four hex digits is left alone.
+    conn.create_function("taunet_unfix", 1, unescape_text, deterministic=True)
+    for table, column in (("change_feed", "detail"),
+                          ("snapshots", "payload_json"),
+                          ("feed_items", "payload_json")):
+        try:
+            conn.execute(
+                f"UPDATE {table} SET {column}=taunet_unfix({column}) "
+                f"WHERE instr({column}, char(92)||'u')>0"
+            )
+        except sqlite3.OperationalError:
+            pass  # table or column predates this build
+
+    # Rewrite first sight rows that still carry a raw JSON blob as their detail.
+    from .events import first_seen_summary  # local import, no module cycle
+
+    try:
+        legacy = conn.execute(
+            "SELECT cf.id AS id, cf.detail AS detail, cf.content_hash AS content_hash FROM change_feed cf "
+            "WHERE event_type='SNAPSHOT_NEW' AND detail LIKE '{%'"
+        ).fetchall()
+        for row in legacy:
+            payload = None
+            try:
+                parsed = json.loads(row["detail"])
+                payload = parsed if isinstance(parsed, dict) else None
+            except (json.JSONDecodeError, TypeError):
+                # The detail was truncated at 500 characters, so rebuild it from
+                # the stored snapshot that carried the same hash.
+                snap = conn.execute(
+                    "SELECT payload_json FROM snapshots WHERE content_hash=?",
+                    (row["content_hash"],),
+                ).fetchone() if row["content_hash"] else None
+                if snap:
+                    try:
+                        snap_json = json.loads(snap["payload_json"])
+                        payload = snap_json if isinstance(snap_json, dict) else None
+                    except (json.JSONDecodeError, TypeError):
+                        payload = None
+            if payload:
+                conn.execute(
+                    "UPDATE change_feed SET detail=? WHERE id=?",
+                    (first_seen_summary(payload)[:500], row["id"]),
+                )
+    except sqlite3.OperationalError:
+        pass
 
     # --- deduplicate secret_hits and add unique index ---
     # Drop duplicate rows, keeping the earliest (lowest id) per (repo, path, rule).
@@ -228,6 +343,28 @@ def _add_column(conn, table: str, column: str, definition: str) -> None:
         conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
     except sqlite3.OperationalError:
         pass  # column already present
+
+
+_ESC_RE = re.compile(r"\\u([0-9a-fA-F]{4})")
+
+
+def unescape_text(value: Any) -> Any:
+    """Turn a stored backslash-u escape sequence back into real characters.
+
+    The first sweep wrote JSON with ensure_ascii=True, so Cyrillic and Arabic
+    vendor names arrived as the six characters \\u041f. Idempotent: running it
+    on already decoded text changes nothing.
+    """
+    if not value or not isinstance(value, str) or "\\u" not in value:
+        return value
+
+    def repl(m: "re.Match") -> str:
+        try:
+            return chr(int(m.group(1), 16))
+        except (ValueError, OverflowError):
+            return m.group(0)
+
+    return _ESC_RE.sub(repl, value)
 
 
 @contextmanager

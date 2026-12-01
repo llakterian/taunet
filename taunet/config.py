@@ -43,6 +43,7 @@ DEFAULT_DB = str(ROOT / "taunet.db")
 # The checked-in config lives inside the package directory. The old root path
 # was wrong, which silently disabled every watchlist.
 DEFAULT_CONFIG = str(ROOT / "taunet" / "taunet.toml")
+RESEARCHER_CONFIG = str(ROOT / "researcher.toml")
 
 # Global rate-limit windows.
 DEFAULT_REQUESTS_PER_MIN = 10
@@ -174,6 +175,39 @@ class Config:
     def quarantine_runs(self) -> int:
         """Consecutive SOURCE_DEGRADED alerts before a module is quarantined."""
         return int(self._data.get("quarantine_runs", 3))
+
+
+def load_researcher(path: str | None = None) -> "Researcher":
+    """Load the researcher profile. Falls back to the shipped defaults."""
+    cfg_path = path or os.getenv("TAUNET_RESEARCHER_CONFIG") or RESEARCHER_CONFIG
+    data: dict = {}
+    p = Path(cfg_path)
+    if p.is_file():
+        try:
+            with open(p, "rb") as fh:
+                data = tomllib.load(fh)
+        except (OSError, tomllib.TOMLDecodeError):
+            data = {}
+    return Researcher(data, str(p))
+
+
+class Researcher:
+    """Who is hunting, where they live, and how they can be paid."""
+
+    def __init__(self, data: dict, config_path: str | None = None):
+        self._data = data
+        self.path = config_path
+        prof = data.get("profile", {})
+        self.scope_name = str(prof.get("scope", "default"))
+        self.jurisdiction = str(prof.get("jurisdiction", "") or "")
+        self.timezone = str(prof.get("timezone", "") or "")
+        self.languages = list(prof.get("languages", []) or [])
+        self.payment_rails = list(prof.get("payment_rails", []) or [])
+        self.fit_tags = list(prof.get("fit_tags", []) or [])
+        self.reachable_platforms = list(prof.get("reachable_platforms", []) or [])
+        pen = data.get("penalties", {})
+        self.reachability_penalty = float(pen.get("reachability_penalty", 0.6))
+        self.unverified_ceiling = float(pen.get("unverified_ceiling", 0.8))
 
 
 def load_config(path: str | None = None) -> Config:

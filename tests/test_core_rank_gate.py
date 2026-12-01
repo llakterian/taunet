@@ -46,6 +46,7 @@ def test_gate_checklist(db_env):
     checklist = gate_checklist(c.lastrowid)
     assert checklist["program"]["name"] == "acme"
     assert [g["id"] for g in checklist["gate"]] == [
-        "in-scope", "not-intended", "no-privileged-role", "unit-check", "duplicate-check",
+        "in-scope", "no-privileged-role", "unit-check",
+        "known-issues-check", "duplicate-check", "terms-check",
     ]
-    assert len(GATE_ITEMS) == 5
+    assert len(GATE_ITEMS) == 6

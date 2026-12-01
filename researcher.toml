@@ -1,0 +1,32 @@
+# Researcher profile. This is a preferences file, not a secret.
+# Another researcher copies it, edits their own values, and reachability
+# badges change without any re-ingest.
+
+[profile]
+scope = "default"
+jurisdiction = "KE"
+timezone = "Africa/Nairobi"
+languages = ["en"]
+payment_rails = ["crypto", "eft_ke", "mpesa"]
+
+# Tags that describe the work this researcher wants. Used for relevance fit.
+fit_tags = [
+  "smart-contract-arithmetic",
+  "oracle-price",
+  "web2-authz",
+  "session-lifecycle",
+  "multi-tenant-saas",
+  "ai-agents-mcp",
+]
+
+# Platforms this researcher can be paid by, in their own judgement. Any
+# platform not listed here and not explicitly reachable stays UNKNOWN, never
+# RESTRICTED, unless a residency or KYC rule says so.
+reachable_platforms = []
+
+[penalties]
+# Score multiplier applied to RESTRICTED rows. Set to 1.0 to disable.
+reachability_penalty = 0.6
+# A row whose policy page has not been read cannot score above this, so it can
+# never out-rank a verified row of equal freshness and payout.
+unverified_ceiling = 0.5

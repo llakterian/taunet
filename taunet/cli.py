@@ -109,8 +109,11 @@ def main(argv=None) -> int:
     p_scope.add_argument("--changed", action="store_true")
     p_scope.add_argument("--config", default=None)
 
-    p_gate = sub.add_parser("gate", help="print the filing-gate checklist")
+    p_gate = sub.add_parser("gate", help="print the filing-gate checklist for a program")
     p_gate.add_argument("program_id", type=int)
+    p_gate.add_argument("--poc", default=None, help="file with the PoC text")
+    p_gate.add_argument("--known-checked", action="store_true",
+                         help="the known issues page has been read")
     p_gate.add_argument("--config", default=None)
 
     p_import = sub.add_parser("import", help="import programs from CSV")
@@ -120,6 +123,9 @@ def main(argv=None) -> int:
     p_mcp = sub.add_parser("serve-mcp", help="run the MCP server")
     p_mcp.add_argument("--port", type=int, default=8765)
     p_mcp.add_argument("--config", default=None)
+
+    sub.add_parser("classify", help="set reward class and payment reachability "
+                                    "for every program that has none")
 
     p_ui = sub.add_parser("serve-ui", help="local read-only web dashboard")
     p_ui.add_argument("--port", type=int, default=8766)
@@ -169,7 +175,15 @@ def main(argv=None) -> int:
     if args.command == "scopes":
         return cmd_scopes(cfg, args)
     if args.command == "gate":
-        print(render_gate(args.program_id))
+        poc = ""
+        poc_file = getattr(args, "poc", None)
+        if poc_file:
+            try:
+                poc = Path(poc_file).read_text(encoding="utf-8", errors="replace")
+            except OSError as exc:
+                print(f"could not read PoC file: {exc}", file=sys.stderr)
+                return 1
+        print(render_gate(args.program_id, poc, getattr(args, "known_checked", False)))
         return 0
     if args.command == "import":
         return cmd_import(cfg, args)
@@ -183,6 +197,35 @@ def main(argv=None) -> int:
     if args.command == "export-web":
         from .ui import export_web
         export_web(Path(args.out))
+        return 0
+    if args.command == "classify":
+        from .core.classify import reachability, reward_class
+        from .config import load_researcher
+        researcher = load_researcher()
+        from .core.db import connection as read_conn, transaction
+        with read_conn() as conn:
+            rows = conn.execute(
+                "SELECT id, reward_max, reward_currency, verification, platform, "
+                "kyc_required FROM programs WHERE reward_class IS NULL "
+                "OR reward_class='' OR reward_class='UNKNOWN' "
+                "OR payment_reachability IS NULL OR payment_reachability='' "
+                "OR payment_reachability='UNKNOWN'"
+            ).fetchall()
+        updated = 0
+        with transaction() as conn:
+            for row in rows:
+                keys = row.keys()
+                cls = reward_class(row["reward_max"], row["verification"])
+                reach = reachability(row["reward_currency"], row["platform"],
+                                     row["kyc_required"], researcher,
+                                     row["reward_max"])
+                conn.execute(
+                    "UPDATE programs SET reward_class=?, payment_reachability=? "
+                    "WHERE id=?",
+                    (cls, reach, row["id"]),
+                )
+                updated += 1
+        print(f"classified {updated} programs")
         return 0
     return 0
 

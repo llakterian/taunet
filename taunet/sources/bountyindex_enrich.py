@@ -21,7 +21,10 @@ import urllib.error
 from datetime import datetime, timezone
 
 from ..core import connection, get_state, set_state, transaction
-from ..core.events import normalise_title, record_snapshot
+from ..config import load_researcher
+from ..core.classify import RATE_DATE, reachability, reward_class, to_usd
+from ..core.events import normalise_title, record_snapshot, visible_text
+from ..core.payterms import parse_pay_terms, terms_flag
 from ..core.registry import SourceDegraded, source
 from ._http import RetryExhausted, RetryingRateLimited
 
@@ -65,6 +68,12 @@ def parse_program_page(body: str) -> dict | None:
     model = "vdp" if re.search(r"\bvdp\b", visible[:1200], re.IGNORECASE) else "bounty"
     ceiling = _bounty_value(payload.get("max_bounty"))
     currency = _currency(payload.get("max_bounty"))
+    rub = payload.get("maxBountyRub")
+    if isinstance(rub, (int, float)) and rub and (ceiling <= 0 or currency != "RUB"):
+        # Standoff pays in roubles. Keep the figure and the currency so a
+        # profile can mark the payout RESTRICTED instead of treating it as USD.
+        ceiling = int(rub)
+        currency = "RUB"
     if ceiling <= 0:
         money = REWARD_RE.search(visible)
         if money:
@@ -120,6 +129,16 @@ def to_usd(value: int, currency: str | None) -> int:
     return int(round(value * RATES.get((currency or "USD").upper(), 1.0)))
 
 
+def _platform_from_url(url: str) -> str:
+    host = re.sub(r"^https?://", "", url or "").split("/")[0].lower()
+    for name in ("immunefi", "hackerone", "huggingface", "intigriti", "yeswehack",
+                 "bugcrowd", "hackenproof", "cantina", "sherlock", "code4rena",
+                 "codehawks", "huntr", "standoff"):
+        if name in host:
+            return name
+    return ""
+
+
 def choose_targets(cfg, limit: int = MAX_PER_RUN) -> list[dict]:
     with connection() as conn:
         rows = conn.execute(
@@ -158,20 +177,37 @@ def bountyindex_enrich(cfg):
             log.debug("enrich: %s unreachable: %s", url, exc)
             continue
         item = parse_program_page(body)
-        if not item or item["max_value"] <= 0:
+        if not item:
             continue
+        # A page with no published reward is still a page: it tells us the
+        # primary URL, the scope, the KYC rule and that the reward is a
+        # disclosure only arrangement. Only a page we cannot read at all is
+        # skipped.
         usd_max = to_usd(item["max_value"], item["currency"])
         verification = "verified" if item["primary_url"] else "enriched"
         policy_url = item["primary_url"] or row["policy_url"]
+        terms = parse_pay_terms(visible_text(body))
+        cls = reward_class(usd_max, verification)
+        reach = reachability(item["currency"], _platform_from_url(policy_url),
+                             item["kyc"], load_researcher(), usd_max)
+        original = (f"{item['max_value']} {item['currency']} as of {RATE_DATE}"
+                    if (item["currency"] or "USD").upper() != "USD" else None)
         with transaction() as conn:
             conn.execute(
                 "UPDATE programs SET reward_min=?, reward_max=?, reward_currency=?, "
                 "policy_url=?, verification=?, safe_harbor=?, program_model=?, "
                 "kyc_required=COALESCE(?, kyc_required), "
-                "launch_date=COALESCE(?, launch_date) WHERE id=?",
+                "launch_date=COALESCE(?, launch_date), "
+                "reward_class=?, payment_reachability=?, max_payout_original=?, "
+                "payout_asset=?, vesting=?, response_sla=?, dispute_process=?, "
+                "terms_flag=? WHERE id=?",
                 (to_usd(item["min_value"], item["currency"]), usd_max,
                  item["currency"], policy_url, verification, item["safe_harbor"],
-                 item["model"], item["kyc"], item["launch_date"], row["id"]),
+                 item["model"], item["kyc"], item["launch_date"],
+                 cls, reach, original,
+                 terms["payout_asset"], terms["vesting"], terms["response_sla"],
+                 terms["dispute_process"], terms_flag(terms, item["model"]),
+                 row["id"]),
             )
             for endpoint in item["targets"]:
                 kind = "wildcard" if endpoint.startswith("*.") else "domain"

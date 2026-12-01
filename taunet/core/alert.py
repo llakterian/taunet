@@ -72,7 +72,10 @@ def build_digest(cfg: Config, since_days: int | None = None, delta: bool | None 
             "WHERE found_at >= ? ORDER BY found_at DESC LIMIT ?",
             (since_iso, 8)).fetchall()
 
-    header = f"TAUNET {today} | {len(new_programs)} new programs, {len(scope_changes)} scope changes"
+    header = (
+        f"TAUNET {today} | programs new in last {since}d: {len(new_programs)}, "
+        f"scope changes in last {since}d: {len(scope_changes)}"
+    )
     lines = [header, ""]
 
     if new_programs:
@@ -80,10 +83,11 @@ def build_digest(cfg: Config, since_days: int | None = None, delta: bool | None 
 
         ranked = {t["id"]: t for t in top_targets(cfg.profile_tags, 50)}
 
-        # I9: split into buckets and filter by min_score.
-        now_utc = datetime.now(UTC)
-        just_in = []
-        this_week = []
+        # A $0 target never shares a heading with a paying target, and an unclassified
+# row never sits under a paying heading either.
+        paid: list[str] = []
+        vdp: list[str] = []
+        unknown: list[str] = []
         suppressed = 0
         for p in new_programs:
             sc = ranked.get(p["id"], {})
@@ -92,32 +96,52 @@ def build_digest(cfg: Config, since_days: int | None = None, delta: bool | None 
                 suppressed += 1
                 continue
             age_h = _hours_since(p["added_at"])
-            bucket = just_in if age_h < 24 else this_week
+            keys = p.keys()
+            cls = p["reward_class"] if "reward_class" in keys else "UNKNOWN"
 
-            shrinking = p["scope_shrinking"] if "scope_shrinking" in p.keys() else False
-            added_days = _days_since(p["added_at"])
-            score_txt = f"score {prog_score}" if prog_score else ""
-            shrink_txt = "  ⚠ SCOPE SHRINKING" if shrinking else ""
-            unverified = (
-                " [unverified feed item]"
-                if "verification" in p.keys() and p["verification"] == "unverified"
-                else ""
+            shrinking = p["scope_shrinking"] if "scope_shrinking" in keys else False
+            indexed = _days_since(
+                (p["first_indexed_at"] if "first_indexed_at" in keys and
+                 p["first_indexed_at"] else p["added_at"])
             )
-            bucket.append(
-                f"- {p['name']}, {p['platform'] or '?'}, added {added_days}d ago "
-                f",  max ${p['reward_max'] or 0:,} {score_txt}{shrink_txt}{unverified}"
+            score_txt = f"score {prog_score}" if prog_score else ""
+            shrink_txt = "  scope shrinking" if shrinking else ""
+            if "verification" in keys and p["verification"] == "unverified":
+                ver_txt = " [UNVERIFIED]"
+            elif "verification" in keys and p["verification"] == "enriched":
+                ver_txt = " [POLICY PAGE READ]"
+            else:
+                ver_txt = ""
+            reward_txt = ("reward unknown" if not p["reward_max"]
+                         else f"max ${p['reward_max']:,}")
+            badge = {"PAID": "[PAID]", "VDP": "[VDP]", "UNKNOWN": "[CLASS UNKNOWN]"}[cls]
+            reach = p["payment_reachability"] if "payment_reachability" in keys else "UNKNOWN"
+            reach_txt = "" if reach in ("", "UNKNOWN") else f" [{reach}]"
+            line = (
+                f"- {p['name']}, {p['platform'] or '?'}, indexed {indexed}d ago, "
+                f"{reward_txt} {score_txt} {badge}{reach_txt}{shrink_txt}{ver_txt}"
             )
             if p["policy_url"]:
-                bucket[-1] += f"\n  policy: {p['policy_url']} | gate: {_gate_url(p['id'])}"
+                line += f"\n  policy: {p['policy_url']} | gate: {_gate_url(p['id'])}"
+            if age_h < 24:
+                line = "NEW IN LAST 24H " + line
+            if cls == "VDP":
+                vdp.append(line)
+            elif cls == "PAID":
+                paid.append(line)
+            else:
+                unknown.append(line)
 
-        if just_in:
-            lines.append("🔥 JUST IN (< 24 h)")
-            lines.extend(just_in[:DIGEST_LIMIT])
-            lines.append("")
-        if this_week:
-            lines.append("NEW THIS WEEK")
-            lines.extend(this_week[:DIGEST_LIMIT])
-            lines.append("")
+        sections = (
+            (f"PAID, NEW IN LAST {since}d (top {DIGEST_LIMIT})", paid),
+            ("VDP, DISCLOSURE ONLY, NEW IN LAST %dd (no reward)" % since, vdp),
+            (f"CLASS UNKNOWN, NEW IN LAST {since}d (reward not confirmed)", unknown),
+        )
+        for title, rows in sections:
+            if rows:
+                lines.append(title)
+                lines.extend(rows[:DIGEST_LIMIT])
+                lines.append("")
         if suppressed:
             lines.append(
                 f"(+{suppressed} programs below score threshold {min_score:.2f}, "
@@ -158,11 +182,29 @@ def build_digest(cfg: Config, since_days: int | None = None, delta: bool | None 
             (since_iso, DIGEST_LIMIT),
         ).fetchall()
     if changes:
-        lines.append(f"CHANGE FEED ({len(changes)})")
+        lines.append(f"CHANGE FEED ({len(changes)}, last {since}d)")
         for c in changes:
             lines.append(
                 f"- [{c['event_type']}] {c['program'] or 'unmatched'}, "
-                f"{c['detected_at'][:10]}: {(c['detail'] or '')[:120]}"
+                f"{c['detected_at'][:10]}: {(c['detail'] or '')[:160]}"
+            )
+        lines.append("")
+
+    with connection() as conn:
+        clauses = conn.execute(
+            "SELECT pv.program_id, pv.url, pv.changed_terms, pv.fetched_at, "
+            "       p.name AS program FROM policy_versions pv "
+            "JOIN programs p ON p.id=pv.program_id "
+            "WHERE pv.changed_terms IS NOT NULL AND pv.fetched_at >= ? "
+            "ORDER BY pv.fetched_at DESC LIMIT ?",
+            (since_iso, DIGEST_LIMIT),
+        ).fetchall()
+    if clauses:
+        lines.append("POLICY CLAUSE CHANGES (read before filing):")
+        for c in clauses:
+            lines.append(
+                f"- {c['program']}, clause changed: {c['changed_terms']}, "
+                f"{c['fetched_at'][:10]}, {c['url']}"
             )
         lines.append("")
 
@@ -209,7 +251,8 @@ def _hours_since(iso: str) -> float:
 
 
 def _gate_url(program_id: int) -> str:
-    return f"gate:{program_id}"
+    # The digest already prefixes the line with "gate:", so keep the bare id.
+    return f"{program_id}"
 
 
 def _recent_source_alerts(since_iso: str) -> list:

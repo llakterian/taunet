@@ -15,6 +15,8 @@
       <button class="pill active" data-section="overview">Overview</button>
       <button class="pill" data-section="programs">Programs</button>
       <button class="pill" data-section="changes">Changes</button>
+      <button class="pill" data-section="clauses">Policy clauses</button>
+      <button class="pill" data-section="gate">Filing gate</button>
       <button class="pill" data-section="news">News</button>
       <button class="pill" data-section="digest">Digest</button>
     </nav>
@@ -29,6 +31,7 @@
       <div class="hero">
         <h1>Passive bounty intelligence</h1>
         <p>Read only. No scanning, no probing, no reports. What is new, what moved, and whether it fits.</p>
+        <p class="subtle">Windows are stated on purpose: launch date comes from the platform feed, indexed date is when Taunet first saw it.</p>
         <div class="counters" id="counters"></div>
         <p class="subtle" id="lastRun"></p>
       </div>
@@ -46,8 +49,8 @@
 
     <section class="view" id="programs">
       <article class="card">
-        <h2>New programs <span class="count" id="programCount"></span></h2>
-        <p class="subtle">Launch dates come from the upstream feeds. Unverified rows wait for a primary page.</p>
+        <h2>All programs <span class="count" id="programCount"></span></h2>
+        <p class="subtle">Every row carries its class and payment reachability. Disclosure only programs stay in the list; they are legitimate targets for reputation, CVE credit and relationships.</p>
         <div id="allPrograms" class="list"></div>
       </article>
     </section>
@@ -55,7 +58,31 @@
     <section class="view" id="changes">
       <article class="card">
         <h2>Change feed</h2>
+        <p class="subtle">One line per field that moved. The raw upstream payload sits behind a toggle.</p>
         <div id="allChanges" class="list"></div>
+      </article>
+    </section>
+
+    <section class="view" id="clauses">
+      <article class="card">
+        <h2>Policy clause changes</h2>
+        <p class="subtle">Exclusion and eligibility clauses decide what a researcher is owed. Read these before filing.</p>
+        <div id="allClauses" class="list"></div>
+      </article>
+    </section>
+
+    <section class="view" id="gate">
+      <article class="card">
+        <h2>Filing gate</h2>
+        <p class="subtle">Mechanical blocks: privileged reach or an unverified arithmetic claim. Paste a PoC to test it.</p>
+        <div class="gate-controls">
+          <label for="gateId">Program id</label>
+          <input id="gateId" type="text" inputmode="numeric" placeholder="704">
+          <label for="gatePoc">PoC text</label>
+          <textarea id="gatePoc" rows="4" placeholder="Paste the test file or script path body"></textarea>
+          <button class="neon" id="gateRun">Check gate</button>
+        </div>
+        <div class="gate-result" id="gateResult">Enter a program id to see its gate.</div>
       </article>
     </section>
 

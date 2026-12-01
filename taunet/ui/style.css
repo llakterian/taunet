@@ -131,3 +131,27 @@ pre { white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+.badge.paid { border-color: #00ba7c; color: #00ba7c; font-weight:600; }
+.badge.vdp { border-color: var(--accent); color: var(--accent); font-weight:600; }
+.badge.ok { border-color: #00ba7c; color: #00ba7c; }
+.badge.deny { border-color: #f4212e; color: #f4212e; }
+.row .title { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.open-gate {
+  background:none; border:none; padding:0; margin:0; font:inherit; font-weight:600;
+  color:inherit; cursor:pointer; text-align:left;
+}
+.open-gate:hover { color: var(--accent); text-decoration:underline; }
+.raw-toggle {
+  background:var(--muted); border:1px solid var(--border); border-radius:999px;
+  color:var(--foreground); font:inherit; font-size:11px; padding:2px 10px; cursor:pointer;
+}
+.raw { margin-top:6px; white-space:pre-wrap; word-break:break-word; }
+.gate-controls { display:grid; gap:8px; max-width:640px; }
+.gate-controls label { font-size:12px; opacity:.6; }
+.gate-controls input, .gate-controls textarea {
+  background:var(--muted); border:1px solid var(--border); border-radius:var(--radius);
+  color:var(--foreground); font:inherit; padding:8px 10px; width:100%;
+}
+.gate-result { margin-top:16px; }
+.gate-list { list-style:none; margin:10px 0 0; padding:0; display:flex; flex-direction:column; gap:8px; }
+.gate-list li { display:flex; gap:10px; align-items:flex-start; border-top:1px solid var(--border); padding-top:8px; }

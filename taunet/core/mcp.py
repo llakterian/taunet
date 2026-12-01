@@ -102,7 +102,9 @@ def _call_tool(cfg: Config, name: str, args: dict):
 
         with connection() as conn:
             rows = conn.execute(
-                "SELECT id, name, platform, reward_max, added_at FROM programs "
+                "SELECT id, name, platform, reward_max, reward_currency, "
+                "reward_class, verification, payment_reachability, launch_date, "
+                "first_indexed_at, added_at, policy_url FROM programs "
                 "WHERE added_at >= ? ORDER BY added_at",
                 (since_iso,),
             ).fetchall()

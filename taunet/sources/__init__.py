@@ -24,6 +24,7 @@ from . import (  # noqa: F401
     oss_fuzz_signal,   # I6: OSS-Fuzz pre-signal
     feed_watch,        # Phase 1: public RSS early warning
     bountyindex_enrich,  # Phase 1: free reward and primary URL enrichment
+    policy_archive,      # Phase 2: policy versions and clause alerts
 )
 from ..core.registry import SourceDegraded, source  # noqa: F401
 

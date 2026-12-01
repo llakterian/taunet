@@ -22,7 +22,7 @@ def test_digest_header_golden(db_env):
     text = build_digest(cfg)
     lines = text.strip().splitlines()
     assert lines[0].startswith("TAUNET ")
-    assert "| 0 new programs, 0 scope changes" in lines[0]
+    assert "0, scope changes in last 7d: 0" in lines[0]
 
 
 def test_digest_lists_new_program(db_env):
