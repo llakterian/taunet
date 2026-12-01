@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+  <title>Proposal Tracker</title>
+  <link>https://gov.example/rss</link>
+  <description>Governance proposals</description>
+  <item>
+    <title>RFC: Introduce Bug Bounty Program to Secure Treasury</title>
+    <link>https://gov.example/t/123</link>
+    <pubDate>Wed, 01 Nov 2026 00:00:00 +0000</pubDate>
+    <description>A bug bounty funded by the treasury.</description>
+  </item>
+  <item>
+    <title>RFC: Increase Staking Rewards</title>
+    <link>https://gov.example/t/124</link>
+    <pubDate>Thu, 02 Nov 2026 00:00:00 +0000</pubDate>
+    <description>Raise the staking APY to 5%.</description>
+  </item>
+</channel>
+</rss>

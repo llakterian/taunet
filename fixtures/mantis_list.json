@@ -1,0 +1,10 @@
+{
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "[{\"id\": \"bounty-1\", \"name\": \"Acme DeFi\", \"reward\": \"USDC 100,000\", \"scope\": \"0x1111...\\n0x2222...\"}, {\"id\": \"bounty-2\", \"name\": \"Beta Exchange\", \"reward\": \"USD 25,000\", \"scope\": \"0x3333...\"}]"
+      }
+    ]
+  }
+}

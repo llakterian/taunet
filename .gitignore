@@ -1,0 +1,30 @@
+# Local state, never commit these.
+taunet.db
+taunet.db-journal
+taunet.db-wal
+taunet.db-shm
+taunet.db.lock
+site/
+digests/
+.wrangler/
+
+# Secrets and config with real watchlists.
+taunet.toml
+*.env
+.env
+.env.*
+
+# Python.
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.tox/
+
+# OS and editor files.
+.DS_Store
+*.pem
+*.key

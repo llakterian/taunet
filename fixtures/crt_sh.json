@@ -1,0 +1,5 @@
+[
+  {"common_name": "acme.example", "name_value": "acme.example\nwww.acme.example"},
+  {"common_name": "beta.example", "name_value": "beta.example"},
+  {"common_name": "gamma.example", "name_value": "*.gamma.example"}
+]

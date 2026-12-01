@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Taunet">
+  <rect width="64" height="64" rx="14" fill="#000000"/>
+  <circle cx="32" cy="30" r="19" fill="none" stroke="#ff5c35" stroke-width="3"/>
+  <circle cx="32" cy="30" r="6" fill="#ff5c35"/>
+  <path d="M32 38 L26 53 L38 53 Z" fill="#e8e8e8"/>
+  <circle cx="32" cy="30" r="2" fill="#000000"/>
+</svg>

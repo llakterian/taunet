@@ -1,0 +1,48 @@
+# Taunet configuration (rename this file to taunet.toml).
+# This file holds NO secrets: tokens live in environment variables only.
+
+[profile]
+# Tags that describe the kind of work you do; used for relevance "fit".
+tags = [
+    "smart-contract-arithmetic",
+    "oracle-price-manipulation",
+    "access-control",
+    "web2-appsec",
+    "ai-agents-mcp",
+    "flutter-mobile",
+]
+
+# Digest window in days (defaults to 7 if omitted).
+digest_since_days = 7
+
+[github]
+# Env var that holds your GitHub personal access token (read-only, code search).
+token_env = "GITHUB_TOKEN"
+requests_per_min = 10
+
+[telegram]
+bot_token_env = "TELEGRAM_BOT_TOKEN"
+chat_id_env = "TELEGRAM_CHAT_ID"
+
+[security_txt]
+# Root domains whose certificate-transparency entries you want to watch.
+# Leave empty until real roots are supplied. crt.sh is slow and a placeholder
+# root only burns the polling window.
+roots = []
+# Number of Tranco top sites to optionally include (0 disables).
+tranco_top = 0
+
+[governance]
+# Discourse forum bases to search for "bug bounty" proposals.
+forums = []
+# Public RSS feeds of governance/proposal trackers.
+rss = []
+
+[deploys]
+# Deployer address watchlist (case-insensitive hex).
+deployer_addresses = []
+# Blockscout network base URLs, e.g. Https://eth.blockscout.com
+blockscout_networks = []
+
+# Repos considered in-scope for secret_scan / scope_commits (org/repo).
+scopes_repos = []

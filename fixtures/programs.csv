@@ -1,0 +1,4 @@
+name,platform,policy_url,max_payout,hunter_count,scope_type
+Acme DeFi,immunefi,https://immunefi.com/bounty/acmedefi/,100000,45,smart-contract
+Beta Exchange,hackenproof,https://hackenproof.com/programs/beta-exchange,25000,,web2
+Gamma Lending,,https://gamma.example/security,5000,120,smart-contract

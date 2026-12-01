@@ -1,0 +1,15 @@
+# Taunet runtime + dev dependencies.
+# The tool is passive by design and only needs the stdlib for core operation;
+# trufflehog powers the optional secret_scan module.
+
+# Core (stdlib only):
+#   urllib, sqlite3, tomllib (3.11+), xml.etree: no pip packages required.
+
+# Optional: secret scanning (A.8 secret_scan)
+trufflehog>=3.0.0
+
+# Dev / test
+pytest>=7.0
+
+# Type checking (optional)
+mypy>=1.0

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taunet</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand"><span class="brand-dot"></span>Taunet</div>
+    <nav class="pills" id="pills">
+      <button class="pill active" data-section="overview">Overview</button>
+      <button class="pill" data-section="programs">Programs</button>
+      <button class="pill" data-section="changes">Changes</button>
+      <button class="pill" data-section="news">News</button>
+      <button class="pill" data-section="digest">Digest</button>
+    </nav>
+    <div class="topactions">
+      <button class="toggle" id="themeToggle" aria-label="Toggle theme"><span class="knob"></span></button>
+      <button class="neon" id="refresh">Refresh</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="view active" id="overview">
+      <div class="hero">
+        <h1>Passive bounty intelligence</h1>
+        <p>Read only. No scanning, no probing, no reports. What is new, what moved, and whether it fits.</p>
+        <div class="counters" id="counters"></div>
+        <p class="subtle" id="lastRun"></p>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <h2>Freshest targets</h2>
+          <div id="overviewPrograms" class="list"></div>
+        </article>
+        <article class="card">
+          <h2>Recent movement</h2>
+          <div id="overviewChanges" class="list"></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="view" id="programs">
+      <article class="card">
+        <h2>New programs <span class="count" id="programCount"></span></h2>
+        <p class="subtle">Launch dates come from the upstream feeds. Unverified rows wait for a primary page.</p>
+        <div id="allPrograms" class="list"></div>
+      </article>
+    </section>
+
+    <section class="view" id="changes">
+      <article class="card">
+        <h2>Change feed</h2>
+        <div id="allChanges" class="list"></div>
+      </article>
+    </section>
+
+    <section class="view" id="news">
+      <article class="card">
+        <h2>Security news</h2>
+        <p class="subtle">Reading thread only. These are not hunt targets.</p>
+        <div id="allNews" class="list"></div>
+      </article>
+    </section>
+
+    <section class="view" id="digest">
+      <article class="card">
+        <h2>Today's digest</h2>
+        <pre id="digestText">Loading...</pre>
+      </article>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>

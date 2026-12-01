@@ -1,0 +1,26 @@
+{
+  "total_count": 2,
+  "incomplete_results": false,
+  "items": [
+    {
+      "name": "SECURITY.md",
+      "path": "SECURITY.md",
+      "sha": "abc123",
+      "html_url": "https://github.com/acme/contracts/blob/main/SECURITY.md",
+      "repository": {
+        "full_name": "acme/contracts",
+        "html_url": "https://github.com/acme/contracts"
+      }
+    },
+    {
+      "name": "SECURITY.md",
+      "path": "docs/SECURITY.md",
+      "sha": "def456",
+      "html_url": "https://github.com/beta-dao/protocol/blob/main/docs/SECURITY.md",
+      "repository": {
+        "full_name": "beta-dao/protocol",
+        "html_url": "https://github.com/beta-dao/protocol"
+      }
+    }
+  ]
+}

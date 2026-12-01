@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+"""Launcher for Taunet: ./taunet <command> ..."""
+import os
+import sys
+from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(_ROOT))
+
+if __name__ == "__main__":
+    from taunet.cli import main
+
+    raise SystemExit(main())

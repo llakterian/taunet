@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+  <title>News</title>
+  <link>https://news.example/feed</link>
+  <item>
+    <title>Critical exploit drains $2M from DeFi lending protocol</title>
+    <link>https://news.example/2026/exploit-lending</link>
+    <description>An oracle manipulation exploit hit a lending protocol.</description>
+  </item>
+  <item>
+    <title>Acme raises $40M Series B to expand</title>
+    <link>https://news.example/2026/acme-series-b</link>
+    <description>Acme announced a Series B round.</description>
+  </item>
+  <item>
+    <title>Weekly tech roundup, issue 42</title>
+    <link>https://news.example/2026/roundup-42</link>
+    <description>General tech news.</description>
+  </item>
+</channel>
+</rss>

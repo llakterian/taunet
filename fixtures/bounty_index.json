@@ -1,0 +1,23 @@
+{
+  "programs": [
+    {
+      "name": "ExamplePay",
+      "url": "https://hackerone.com/examplepay",
+      "bounty": true,
+      "domains": ["pay.example.com", "api.example.com"]
+    },
+    {
+      "name": "NoBounty",
+      "url": "https://www.nobounty.example/security",
+      "bounty": false,
+      "swag": true,
+      "domains": ["nobounty.example"]
+    },
+    {
+      "name": "WildOnly",
+      "url": "https://wild.example/security",
+      "bounty": true,
+      "domains": ["*.wild.example"]
+    }
+  ]
+}
